@@ -4,7 +4,10 @@ import Script from "next/script";
 import "./globals.css";
 import { NavBar } from "@/components/NavBar";
 import { ThemeSync } from "@/components/ThemeSync";
+import { AutoUpdateCheck } from "@/components/AutoUpdateCheck";
+import { getCurrentUser } from "@/lib/dal";
 import { getTheme } from "@/lib/queries";
+import { getAppSettings } from "@/lib/updater";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -37,7 +40,17 @@ const THEME_INIT_SCRIPT = `
 `;
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const theme = await getTheme();
+  const [theme, user] = await Promise.all([getTheme(), getCurrentUser()]);
+
+  let autoCheckEnabled = false;
+  if (user?.role === "ADMIN") {
+    try {
+      const settings = await getAppSettings();
+      autoCheckEnabled = settings.autoCheckUpdates;
+    } catch {
+      autoCheckEnabled = false;
+    }
+  }
 
   return (
     <html
@@ -54,6 +67,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
           {children}
         </main>
+        <AutoUpdateCheck enabled={autoCheckEnabled} />
         <footer className="border-t border-[var(--border)] py-4 text-center text-xs text-slate-400">
           Budgie · self-hosted budget tracker
         </footer>

@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { decrypt } from "@/lib/session";
 
-const PUBLIC_ROUTES = ["/login"];
+const PUBLIC_ROUTES = ["/login", "/api/health"];
 
 export default async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isPublicRoute = PUBLIC_ROUTES.includes(pathname);
   const isApiRoute = pathname.startsWith("/api/");
+
+  if (isPublicRoute) {
+    return NextResponse.next();
+  }
 
   const cookie = req.cookies.get("budgie_session")?.value;
   const session = await decrypt(cookie);
@@ -17,22 +21,23 @@ export default async function proxy(req: NextRequest) {
     if (!session?.userId) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    if (pathname.startsWith("/api/backup") && session.role !== "ADMIN") {
+    if (
+      (pathname.startsWith("/api/backup") || pathname.startsWith("/api/update")) &&
+      session.role !== "ADMIN"
+    ) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
     return NextResponse.next();
   }
 
-  if (!session?.userId && !isPublicRoute) {
+  if (!session?.userId) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
 
-  // Note: redirecting authenticated users away from /login is handled in
-  // app/login/page.tsx after DB-backed session verification, so a revoked
-  // cookie never causes a /login <-> / redirect loop.
-
   if (
-    (pathname.startsWith("/settings/users") || pathname.startsWith("/settings/backup")) &&
+    (pathname.startsWith("/settings/users") ||
+      pathname.startsWith("/settings/backup") ||
+      pathname.startsWith("/settings/updates")) &&
     session?.role !== "ADMIN"
   ) {
     return NextResponse.redirect(new URL("/", req.url));

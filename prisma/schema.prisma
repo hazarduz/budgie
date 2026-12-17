@@ -199,3 +199,13 @@ model Debt {
 
   @@index([userId])
 }
+
+model AppSettings {
+  id                String   @id @default("singleton")
+  updateRepo        String   @default("hazarduz/budgie")
+  autoCheckUpdates  Boolean  @default(true)
+  updateGithubToken String?
+  lastUpdateResult  String?  @db.Text
+  updatedAt         DateTime @updatedAt
+}
+

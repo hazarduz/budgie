@@ -96,6 +96,15 @@ git, so it never has to touch GitHub.
   — on the same install or a fresh one. Restoring is also offered right on
   the "Create the first account" screen, so recovering after losing the
   database entirely doesn't require an account to already exist.
+- **One-click updates** — **Settings → Updates** (admin-only) checks
+  GitHub Releases for newer versions and shows a quiet dismissible notice
+  when an update is ready. When running the published Docker image
+  (`ghcr.io/hazarduz/budgie:latest`) with `/var/run/docker.sock` mounted
+  (included in `docker-compose.yml`), clicking **Update now** pulls the
+  new image, recreates the container while preserving your database and
+  settings, verifies the `/api/health` check, and rolls back automatically
+  if startup fails. Without the socket mounted, it shows the release notes
+  and how to update manually with `docker compose pull && docker compose up -d`.
 
 ## Tech stack
 

@@ -13,27 +13,31 @@ FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npx prisma generate
+ENV DATABASE_URL="postgresql://budgie:budgie@localhost:5432/budgie?schema=public"
+ENV SESSION_SECRET="docker-build-placeholder-secret"
 RUN npm run build
 
-# Minimal production runner using Next.js standalone output + Prisma CLI for startup migrations.
+# Minimal production runner using Next.js standalone output, Prisma CLI for
+# startup migrations, and scripts/self-update.js for one-click Docker updates.
+# Runs as root so an optionally mounted /var/run/docker.sock works out of the
+# box across Linux, Unraid, Synology, and Docker Desktop hosts.
 FROM base AS runner
 ENV NODE_ENV=production
 ENV HOSTNAME="0.0.0.0"
 ENV PORT=3000
 
-RUN addgroup --system --gid 1001 nodejs \
- && adduser --system --uid 1001 nextjs
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/scripts/self-update.js ./scripts/self-update.js
 
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-COPY --from=builder --chown=nextjs:nodejs /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
+# Prisma migrate deploy needs the prisma CLI + generated engines at runtime.
+COPY --from=builder /app/node_modules/prisma ./node_modules/prisma
+COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 
-# Prisma migrate deploy needs the prisma CLI + engines in the runtime stage.
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/prisma ./node_modules/prisma
-COPY --from=deps --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
-
-USER nextjs
 EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s CMD wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1
 
 CMD ["sh", "-c", "node ./node_modules/prisma/build/index.js migrate deploy && node server.js"]
