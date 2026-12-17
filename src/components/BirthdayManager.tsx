@@ -6,6 +6,7 @@ import { BirthdayRow } from "@/components/BirthdayRow";
 import type { PlainBirthday } from "@/lib/serialize";
 
 type SortOption =
+  | "upcoming"
   | "name-asc"
   | "name-desc"
   | "date-asc"
@@ -14,6 +15,7 @@ type SortOption =
   | "age-desc";
 
 const SORT_LABELS: Record<SortOption, string> = {
+  upcoming: "Upcoming (soonest first)",
   "name-asc": "Name (A–Z)",
   "name-desc": "Name (Z–A)",
   "date-asc": "Date of birth (oldest first)",
@@ -25,6 +27,10 @@ const SORT_LABELS: Record<SortOption, string> = {
 function sortBirthdays(birthdays: PlainBirthday[], sort: SortOption): PlainBirthday[] {
   const sorted = [...birthdays];
   switch (sort) {
+    case "upcoming":
+      return sorted.sort(
+        (a, b) => a.daysUntilBirthday - b.daysUntilBirthday || a.name.localeCompare(b.name)
+      );
     case "name-asc":
       return sorted.sort((a, b) => a.name.localeCompare(b.name));
     case "name-desc":
@@ -41,7 +47,7 @@ function sortBirthdays(birthdays: PlainBirthday[], sort: SortOption): PlainBirth
 }
 
 export function BirthdayManager({ birthdays }: { birthdays: PlainBirthday[] }) {
-  const [sort, setSort] = useState<SortOption>("date-asc");
+  const [sort, setSort] = useState<SortOption>("upcoming");
   const sorted = useMemo(() => sortBirthdays(birthdays, sort), [birthdays, sort]);
 
   return (
@@ -64,11 +70,8 @@ export function BirthdayManager({ birthdays }: { birthdays: PlainBirthday[] }) {
             </select>
           )}
           <BirthdayFormModal
-            trigger={
-              <span className="rounded-full bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-700">
-                + Add birthday
-              </span>
-            }
+            triggerClassName="rounded-full bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-700"
+            trigger="+ Add birthday"
           />
         </div>
       </div>

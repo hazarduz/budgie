@@ -13,6 +13,7 @@
   --surface: #ffffff;
   --surface-muted: #eef6f4;
   --border: #dbe7e3;
+  --muted-axis: #64748b;
 }
 
 @theme inline {
@@ -32,6 +33,7 @@
   --surface: #0f1e1a;
   --surface-muted: #142a24;
   --border: #1e3931;
+  --muted-axis: #94a3b8;
 }
 
 body {

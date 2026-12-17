@@ -4,7 +4,7 @@ import {
   listAccounts,
   getShowEntryIcons,
   getMasterStartWith,
-} from "@/lib/actions";
+} from "@/lib/queries";
 import { serializeAccount, serializeCategory, serializeMasterBill } from "@/lib/serialize";
 import { MasterBillManager } from "@/components/MasterBillManager";
 import { StartWithEditor } from "@/components/StartWithEditor";

@@ -169,6 +169,9 @@ you create there becomes the admin.
 | `npm run dev`          | Start the dev server                            |
 | `npm run build`        | Production build                                |
 | `npm run start`        | Run the production build                        |
+| `npm run lint`         | Run ESLint                                      |
+| `npm run typecheck`    | Run Next.js typegen and TypeScript check        |
+| `npm test`             | Run Vitest unit tests                           |
 | `npm run db:migrate`   | Create/update tables from `prisma/schema.prisma`|
 | `npm run db:deploy`    | Apply migrations (for production deploys)       |
 | `npm run db:studio`    | Browse/edit your data in Prisma Studio          |

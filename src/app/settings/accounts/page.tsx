@@ -1,4 +1,4 @@
-import { listAccounts } from "@/lib/actions";
+import { listAccounts } from "@/lib/queries";
 import { serializeAccount } from "@/lib/serialize";
 import { AccountManager } from "@/components/AccountManager";
 

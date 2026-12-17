@@ -7,20 +7,25 @@ import type { PlainAccount, PlainCategory, PlainMasterBill } from "@/lib/seriali
 
 function MasterBillRowContent({ bill, showIcon }: { bill: PlainMasterBill; showIcon: boolean }) {
   return (
-    <div
+    <span
       className={clsx(
         "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left",
         !bill.active && "opacity-50"
       )}
     >
-      <div className="flex min-w-0 items-center gap-2.5">
+      <span className="flex min-w-0 items-center gap-2.5">
         {showIcon && <EntryIcon name={bill.name} />}
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+        <span className="min-w-0">
+          <span className="flex flex-wrap items-center gap-2">
             <span className="truncate font-medium">{bill.name}</span>
             {bill.category && <CategoryBadge name={bill.category.name} color={bill.category.color} />}
             {bill.account && (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500 dark:bg-white/10 dark:text-slate-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500 dark:bg-white/10 dark:text-slate-300">
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: bill.account.color }}
+                  aria-hidden="true"
+                />
                 {bill.account.name}
               </span>
             )}
@@ -29,14 +34,16 @@ function MasterBillRowContent({ bill, showIcon }: { bill: PlainMasterBill; showI
                 Paused
               </span>
             )}
-          </div>
+          </span>
           {bill.notes && (
-            <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">{bill.notes}</p>
+            <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">
+              {bill.notes}
+            </span>
           )}
-        </div>
-      </div>
+        </span>
+      </span>
       <span className="shrink-0 font-semibold tabular-nums">{formatGBP(bill.amount)}</span>
-    </div>
+    </span>
   );
 }
 
@@ -62,11 +69,8 @@ export function MasterBillRow({
       categories={categories}
       accounts={accounts}
       bill={bill}
-      trigger={
-        <div className="cursor-pointer rounded-lg transition-colors hover:bg-teal-50/70 dark:hover:bg-white/5">
-          <MasterBillRowContent bill={bill} showIcon={showIcon} />
-        </div>
-      }
+      triggerClassName="flex w-full cursor-pointer rounded-lg transition-colors hover:bg-teal-50/70 dark:hover:bg-white/5"
+      trigger={<MasterBillRowContent bill={bill} showIcon={showIcon} />}
     />
   );
 }

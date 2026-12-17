@@ -24,6 +24,12 @@ const TOOLTIP_STYLE = {
   color: "var(--foreground)",
 };
 
+const compactGBP = new Intl.NumberFormat("en-GB", {
+  style: "currency",
+  currency: "GBP",
+  maximumFractionDigits: 0,
+});
+
 export function TrendChart({ data }: { data: TrendPoint[] }) {
   if (data.length === 0) {
     return <p className="py-16 text-center text-sm text-slate-400">No months in this range yet.</p>;
@@ -32,14 +38,14 @@ export function TrendChart({ data }: { data: TrendPoint[] }) {
   return (
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+        <LineChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#898781" }} stroke="#898781" />
+          <XAxis dataKey="label" tick={{ fontSize: 12, fill: "var(--muted-axis, #64748b)" }} stroke="var(--border)" />
           <YAxis
-            tick={{ fontSize: 12, fill: "#898781" }}
-            stroke="#898781"
-            tickFormatter={(v: number) => `£${v}`}
-            width={60}
+            tick={{ fontSize: 12, fill: "var(--muted-axis, #64748b)" }}
+            stroke="var(--border)"
+            tickFormatter={(v: number) => compactGBP.format(v)}
+            width={68}
           />
           <Tooltip formatter={(value) => formatGBP(Number(value))} contentStyle={TOOLTIP_STYLE} />
           <Legend wrapperStyle={{ fontSize: 13 }} />

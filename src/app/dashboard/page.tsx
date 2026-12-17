@@ -1,6 +1,11 @@
-import { getDashboardData, getDashboardFilterOptions, type DashboardFilters as Filters } from "@/lib/actions";
+import {
+  getDashboardData,
+  getDashboardFilterOptions,
+  type DashboardFilters as Filters,
+} from "@/lib/queries";
 import { currentMonthKey, shortMonthLabel } from "@/lib/months";
 import { formatGBP } from "@/lib/format";
+import { serializeAccount, serializeCategory } from "@/lib/serialize";
 import { DashboardFilters } from "@/components/DashboardFilters";
 import { StatTile } from "@/components/StatTile";
 import { TrendChart, type TrendPoint } from "@/components/dashboard/TrendChart";
@@ -15,6 +20,20 @@ function toArray(value: string | string[] | undefined): string[] {
   return Array.isArray(value) ? value : [value];
 }
 
+function parseOptionalInt(
+  raw: string | undefined,
+  min: number,
+  max: number,
+  fallback: number | null
+): number | null {
+  if (raw === undefined) return fallback;
+  if (raw === "all") return null;
+  if (!/^\d+$/.test(raw)) return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  if (parsed < min || parsed > max) return fallback;
+  return parsed;
+}
+
 const UNTAGGED_COLOR = "#94a3b8";
 
 export default async function DashboardPage({
@@ -23,24 +42,32 @@ export default async function DashboardPage({
   searchParams: Promise<SearchParams>;
 }) {
   const sp = await searchParams;
+  const currentYear = currentMonthKey().year;
 
-  const yearParam = typeof sp.year === "string" ? sp.year : String(currentMonthKey().year);
-  const monthParam = typeof sp.month === "string" ? sp.month : "all";
+  const yearRaw = typeof sp.year === "string" ? sp.year : undefined;
+  const monthRaw = typeof sp.month === "string" ? sp.month : undefined;
 
   const filters: Filters = {
-    year: yearParam === "all" ? null : Number(yearParam),
-    month: monthParam === "all" ? null : Number(monthParam),
+    year: parseOptionalInt(yearRaw, 1900, 2200, currentYear),
+    month: parseOptionalInt(monthRaw, 1, 12, null),
     categoryIds: toArray(sp.category),
     accountIds: toArray(sp.account),
   };
 
-  const [options, data] = await Promise.all([getDashboardFilterOptions(), getDashboardData(filters)]);
+  const [options, data] = await Promise.all([
+    getDashboardFilterOptions(),
+    getDashboardData(filters),
+  ]);
 
-  const years = Array.from(new Set([currentMonthKey().year, ...options.years])).sort((a, b) => b - a);
+  const years = Array.from(new Set([currentYear, ...options.years])).sort((a, b) => b - a);
+  const categories = options.categories.map(serializeCategory);
+  const accounts = options.accounts.map(serializeAccount);
 
   const multiYear = filters.year === null;
   const trend: TrendPoint[] = data.trend.map((t) => ({
-    label: multiYear ? `${shortMonthLabel({ year: t.year, month: t.month })} ${t.year}` : shortMonthLabel({ year: t.year, month: t.month }),
+    label: multiYear
+      ? `${shortMonthLabel({ year: t.year, month: t.month })} ${t.year}`
+      : shortMonthLabel({ year: t.year, month: t.month }),
     startWith: t.startWith,
     outgoings: t.outgoings,
     remaining: t.remaining,
@@ -52,7 +79,11 @@ export default async function DashboardPage({
     total: c.total,
   }));
   if (data.uncategorizedTotal > 0) {
-    categoryBreakdown.push({ name: "Uncategorized", color: UNTAGGED_COLOR, total: data.uncategorizedTotal });
+    categoryBreakdown.push({
+      name: "Uncategorized",
+      color: UNTAGGED_COLOR,
+      total: data.uncategorizedTotal,
+    });
   }
   categoryBreakdown.sort((a, b) => b.total - a.total);
 
@@ -62,7 +93,11 @@ export default async function DashboardPage({
     total: a.total,
   }));
   if (data.untaggedTotal > 0) {
-    accountBreakdown.push({ name: "No account", color: UNTAGGED_COLOR, total: data.untaggedTotal });
+    accountBreakdown.push({
+      name: "No account",
+      color: UNTAGGED_COLOR,
+      total: data.untaggedTotal,
+    });
   }
   accountBreakdown.sort((a, b) => b.total - a.total);
 
@@ -79,12 +114,13 @@ export default async function DashboardPage({
 
       <DashboardFilters
         years={years}
-        categories={options.categories}
-        accounts={options.accounts}
+        categories={categories}
+        accounts={accounts}
         selectedYear={filters.year}
         selectedMonth={filters.month}
         selectedCategoryIds={filters.categoryIds}
         selectedAccountIds={filters.accountIds}
+        defaultYear={currentYear}
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

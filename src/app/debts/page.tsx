@@ -1,5 +1,6 @@
-import { listDebts } from "@/lib/actions";
+import { listDebts } from "@/lib/queries";
 import { serializeDebt } from "@/lib/serialize";
+import { formatGBP } from "@/lib/format";
 import { DebtDirection } from "@prisma/client";
 import { DebtFormModal } from "@/components/DebtFormModal";
 import { DebtRow } from "@/components/DebtRow";
@@ -9,12 +10,14 @@ export const dynamic = "force-dynamic";
 
 export default async function DebtsPage() {
   const debtsRaw = await listDebts();
-  const debts = debtsRaw.map(serializeDebt);
+  const debts = debtsRaw.map((d) => serializeDebt(d));
 
   const iOwe = debts.filter((d) => d.direction === DebtDirection.I_OWE);
   const owedToMe = debts.filter((d) => d.direction === DebtDirection.OWED_TO_ME);
 
-  const totalIOwe = iOwe.filter((d) => !d.settled).reduce((sum, d) => sum + d.amount, 0);
+  const activeIOwe = iOwe.filter((d) => !d.settled);
+  const totalIOwe = activeIOwe.reduce((sum, d) => sum + d.amount, 0);
+  const monthlyCommitment = activeIOwe.reduce((sum, d) => sum + (d.monthlyPayment ?? 0), 0);
   const totalOwedToMe = owedToMe.filter((d) => !d.settled).reduce((sum, d) => sum + d.amount, 0);
 
   return (
@@ -32,6 +35,16 @@ export default async function DebtsPage() {
         <StatBar label="Total owed to you" amount={totalOwedToMe} color="green" />
       </div>
 
+      {monthlyCommitment > 0 && (
+        <p className="text-sm text-slate-500">
+          Monthly repayments across active debts:{" "}
+          <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+            {formatGBP(monthlyCommitment)}/mo
+          </span>
+          .
+        </p>
+      )}
+
       <section className="card p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-semibold text-slate-700 dark:text-slate-200">
@@ -39,11 +52,8 @@ export default async function DebtsPage() {
           </h2>
           <DebtFormModal
             defaultDirection={DebtDirection.I_OWE}
-            trigger={
-              <span className="rounded-full bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-700">
-                + Add
-              </span>
-            }
+            triggerClassName="rounded-full bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-700"
+            trigger="+ Add"
           />
         </div>
         {iOwe.length === 0 ? (
@@ -64,11 +74,8 @@ export default async function DebtsPage() {
           </h2>
           <DebtFormModal
             defaultDirection={DebtDirection.OWED_TO_ME}
-            trigger={
-              <span className="rounded-full bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-700">
-                + Add
-              </span>
-            }
+            triggerClassName="rounded-full bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-700"
+            trigger="+ Add"
           />
         </div>
         {owedToMe.length === 0 ? (

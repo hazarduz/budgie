@@ -9,7 +9,13 @@ import type {
   EntryType,
   MasterBill,
 } from "@prisma/client";
-import { calculateAge } from "@/lib/format";
+import {
+  calculateAge,
+  daysUntilNextBirthday,
+  estimateDebtPayoff,
+  formatDDMMYYYY,
+  isDateInCurrentYear,
+} from "@/lib/format";
 
 export interface PlainCategory {
   id: string;
@@ -34,6 +40,7 @@ export interface PlainEntry {
   accountId: string | null;
   account: PlainAccount | null;
   notes: string | null;
+  paid: boolean;
 }
 
 export interface PlainChristmasEntry {
@@ -63,6 +70,7 @@ export function serializeEntry(
       ? { id: entry.account.id, name: entry.account.name, color: entry.account.color }
       : null,
     notes: entry.notes,
+    paid: entry.paid,
   };
 }
 
@@ -121,17 +129,24 @@ export interface PlainBirthday {
   id: string;
   name: string;
   dateOfBirth: string;
+  formattedDateOfBirth: string;
   age: number;
+  daysUntilBirthday: number;
+  isToday: boolean;
   relationship: string | null;
   notes: string | null;
 }
 
-export function serializeBirthday(birthday: Birthday): PlainBirthday {
+export function serializeBirthday(birthday: Birthday, asOf: Date = new Date()): PlainBirthday {
+  const daysUntil = daysUntilNextBirthday(birthday.dateOfBirth, asOf);
   return {
     id: birthday.id,
     name: birthday.name,
     dateOfBirth: birthday.dateOfBirth.toISOString(),
-    age: calculateAge(birthday.dateOfBirth),
+    formattedDateOfBirth: formatDDMMYYYY(birthday.dateOfBirth),
+    age: calculateAge(birthday.dateOfBirth, asOf),
+    daysUntilBirthday: daysUntil,
+    isToday: daysUntil === 0,
     relationship: birthday.relationship,
     notes: birthday.notes,
   };
@@ -145,19 +160,27 @@ export interface PlainDebt {
   amount: number;
   monthlyPayment: number | null;
   endDate: string | null;
+  formattedEndDate: string | null;
+  endingThisYear: boolean;
+  estimatedPayoff: { months: number; label: string } | null;
   settled: boolean;
   notes: string | null;
 }
 
-export function serializeDebt(debt: Debt): PlainDebt {
+export function serializeDebt(debt: Debt, asOf: Date = new Date()): PlainDebt {
+  const amount = Number(debt.amount);
+  const monthlyPayment = debt.monthlyPayment === null ? null : Number(debt.monthlyPayment);
   return {
     id: debt.id,
     direction: debt.direction,
     name: debt.name,
     category: debt.category,
-    amount: Number(debt.amount),
-    monthlyPayment: debt.monthlyPayment === null ? null : Number(debt.monthlyPayment),
+    amount,
+    monthlyPayment,
     endDate: debt.endDate ? debt.endDate.toISOString() : null,
+    formattedEndDate: debt.endDate ? formatDDMMYYYY(debt.endDate) : null,
+    endingThisYear: debt.endDate ? isDateInCurrentYear(debt.endDate, asOf) : false,
+    estimatedPayoff: debt.settled ? null : estimateDebtPayoff(amount, monthlyPayment, asOf),
     settled: debt.settled,
     notes: debt.notes,
   };

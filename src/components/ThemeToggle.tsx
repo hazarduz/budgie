@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import clsx from "clsx";
-import { updateTheme, type ThemePreference } from "@/lib/actions";
+import { updateTheme } from "@/lib/actions";
+import type { ThemePreference } from "@/lib/queries";
 
 const OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: "system", label: "System" },

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import clsx from "clsx";
-import { getMonth, listCategories, listAccounts, getShowEntryIcons } from "@/lib/actions";
-import { parseMonthSlug } from "@/lib/months";
+import { getMonth, listCategories, listAccounts, getShowEntryIcons } from "@/lib/queries";
+import { monthSlug, parseMonthSlug } from "@/lib/months";
 import { serializeAccount, serializeCategory, serializeEntry } from "@/lib/serialize";
 import { EntryType } from "@prisma/client";
 import { MonthNav } from "@/components/MonthNav";
@@ -9,7 +9,7 @@ import { CreateMonthPrompt } from "@/components/CreateMonthPrompt";
 import { StatBar } from "@/components/StatBar";
 import { StartWithEditor } from "@/components/StartWithEditor";
 import { EntryListSection } from "@/components/EntryListSection";
-import { AccountTotalsSidebar } from "@/components/AccountTotalsSidebar";
+import { AccountTotalsSidebar, type AccountTotalItem } from "@/components/AccountTotalsSidebar";
 import { ClearAndRefreshButton } from "@/components/ClearAndRefreshButton";
 
 export default async function MonthPage({
@@ -48,24 +48,37 @@ export default async function MonthPage({
   const leftAfterDebits = startWith - totalDebits;
   const remainAfterSpends = leftAfterDebits - totalPlanned;
 
-  const accountTotals = new Map<string, number>();
+  const accountTotalsMap = new Map<string, AccountTotalItem>();
   for (const e of entries) {
     if (e.account) {
-      accountTotals.set(e.account.name, (accountTotals.get(e.account.name) ?? 0) + e.amount);
+      const existing = accountTotalsMap.get(e.account.id) ?? {
+        name: e.account.name,
+        color: e.account.color,
+        amount: 0,
+      };
+      existing.amount += e.amount;
+      accountTotalsMap.set(e.account.id, existing);
     }
   }
+  const accountTotals = [...accountTotalsMap.values()];
 
   return (
     <div className="space-y-6">
       <MonthNav current={key} />
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <a
+          href={`/api/export/csv?month=${monthSlug(key)}`}
+          className="rounded-full border border-[var(--border)] px-3 py-1.5 text-sm font-medium text-slate-500 hover:bg-teal-50 hover:text-teal-700 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-teal-300"
+        >
+          Export CSV
+        </a>
         <ClearAndRefreshButton monthId={month.id} />
       </div>
 
       <div
         className={clsx(
           "grid gap-6",
-          accountTotals.size > 0 && "lg:grid-cols-[minmax(0,1fr)_260px]"
+          accountTotals.length > 0 && "lg:grid-cols-[minmax(0,1fr)_260px]"
         )}
       >
         <div className="min-w-0 space-y-6">
@@ -103,7 +116,7 @@ export default async function MonthPage({
           <StatBar label="Total Remain After Spends" amount={remainAfterSpends} color="purple" />
         </div>
 
-        <AccountTotalsSidebar totals={[...accountTotals.entries()]} />
+        <AccountTotalsSidebar totals={accountTotals} />
       </div>
     </div>
   );

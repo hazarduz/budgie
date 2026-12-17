@@ -8,6 +8,7 @@ import {
   resetUserPassword,
   updateUserRole,
 } from "@/lib/actions";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 interface PlainUser {
   id: string;
@@ -39,6 +40,7 @@ function UserRow({ user, isSelf }: { user: PlainUser; isSelf: boolean }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [resetting, setResetting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [newPassword, setNewPassword] = useState("");
 
   function changeRole(role: Role) {
@@ -63,12 +65,12 @@ function UserRow({ user, isSelf }: { user: PlainUser; isSelf: boolean }) {
     });
   }
 
-  function remove() {
-    if (!confirm(`Delete the account "${user.username}"? This deletes all of their data.`)) return;
+  function confirmRemove() {
     setError(null);
     startTransition(async () => {
       const result = await deleteUserAccount(user.id);
       if (!result.ok) setError(result.error ?? "Something went wrong.");
+      setConfirmDelete(false);
     });
   }
 
@@ -83,6 +85,7 @@ function UserRow({ user, isSelf }: { user: PlainUser; isSelf: boolean }) {
           <select
             value={user.role}
             disabled={isPending}
+            aria-label={`Role for ${user.username}`}
             onChange={(e) => changeRole(e.target.value as Role)}
             className="rounded-lg border border-[var(--border)] bg-transparent px-2 py-1 text-xs font-medium outline-none focus:border-teal-500"
           >
@@ -90,15 +93,17 @@ function UserRow({ user, isSelf }: { user: PlainUser; isSelf: boolean }) {
             <option value={Role.STANDARD}>Standard</option>
           </select>
           <button
+            type="button"
             onClick={() => setResetting((v) => !v)}
             className="font-medium text-teal-700 hover:underline dark:text-teal-300"
           >
             Reset password
           </button>
           <button
-            onClick={remove}
-            disabled={isPending}
-            className="font-medium text-red-600 hover:underline disabled:opacity-50"
+            type="button"
+            onClick={() => setConfirmDelete(true)}
+            disabled={isPending || isSelf}
+            className="font-medium text-red-600 hover:underline disabled:opacity-40"
           >
             Delete
           </button>
@@ -111,9 +116,17 @@ function UserRow({ user, isSelf }: { user: PlainUser; isSelf: boolean }) {
             placeholder="New password (min 8 characters)"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") submitReset();
+              if (e.key === "Escape") {
+                setResetting(false);
+                setNewPassword("");
+              }
+            }}
             className="min-w-[12rem] flex-1 rounded-lg border border-[var(--border)] bg-transparent px-3 py-1.5 text-sm outline-none focus:border-teal-500"
           />
           <button
+            type="button"
             onClick={submitReset}
             disabled={isPending}
             className="rounded-lg bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
@@ -123,6 +136,14 @@ function UserRow({ user, isSelf }: { user: PlainUser; isSelf: boolean }) {
         </div>
       )}
       {error && <p className="mt-2 text-sm font-medium text-red-600">{error}</p>}
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Delete account?"
+        description={`Delete the account "${user.username}"? This permanently deletes all of their months, categories, debts, and lists.`}
+        pending={isPending}
+        onConfirm={confirmRemove}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </div>
   );
 }
@@ -156,6 +177,7 @@ function CreateUserForm() {
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           placeholder="Username"
+          aria-label="Username"
           className="min-w-[9rem] flex-1 rounded-lg border border-[var(--border)] bg-transparent px-3 py-2 text-sm outline-none focus:border-teal-500"
         />
         <input
@@ -163,17 +185,20 @@ function CreateUserForm() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Password (min 8 characters)"
+          aria-label="Password"
           className="min-w-[12rem] flex-1 rounded-lg border border-[var(--border)] bg-transparent px-3 py-2 text-sm outline-none focus:border-teal-500"
         />
         <select
           value={role}
           onChange={(e) => setRole(e.target.value as Role)}
+          aria-label="Role"
           className="rounded-lg border border-[var(--border)] bg-transparent px-3 py-2 text-sm outline-none focus:border-teal-500"
         >
           <option value={Role.STANDARD}>Standard</option>
           <option value={Role.ADMIN}>Admin</option>
         </select>
         <button
+          type="button"
           onClick={submit}
           disabled={isPending || !username || !password}
           className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-50"

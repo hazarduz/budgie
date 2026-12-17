@@ -1,35 +1,62 @@
+"use client";
+
+import { useOptimistic, useTransition } from "react";
+import clsx from "clsx";
+import { toggleEntryPaid } from "@/lib/actions";
 import { CategoryBadge } from "@/components/CategoryBadge";
 import { EntryFormModal } from "@/components/EntryFormModal";
 import { EntryIcon } from "@/components/EntryIcon";
 import { formatGBP } from "@/lib/format";
 import type { PlainAccount, PlainCategory, PlainEntry } from "@/lib/serialize";
 
-function EntryRowContent({ entry, showIcon }: { entry: PlainEntry; showIcon: boolean }) {
+function EntryRowBody({
+  entry,
+  paid,
+  showIcon,
+}: {
+  entry: PlainEntry;
+  paid: boolean;
+  showIcon: boolean;
+}) {
   return (
-    <div className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left">
-      <div className="flex min-w-0 items-center gap-2.5">
+    <span className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left">
+      <span className="flex min-w-0 items-center gap-2.5">
         {showIcon && <EntryIcon name={entry.name} />}
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate font-medium">{entry.name}</span>
+        <span className="min-w-0">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className={clsx("truncate font-medium", paid && "text-slate-400 line-through")}>
+              {entry.name}
+            </span>
             {entry.category && (
               <CategoryBadge name={entry.category.name} color={entry.category.color} />
             )}
             {entry.account && (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500 dark:bg-white/10 dark:text-slate-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500 dark:bg-white/10 dark:text-slate-300">
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: entry.account.color }}
+                  aria-hidden="true"
+                />
                 {entry.account.name}
               </span>
             )}
-          </div>
+          </span>
           {entry.notes && (
-            <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+            <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">
               {entry.notes}
-            </p>
+            </span>
           )}
-        </div>
-      </div>
-      <span className="shrink-0 font-semibold tabular-nums">{formatGBP(entry.amount)}</span>
-    </div>
+        </span>
+      </span>
+      <span
+        className={clsx(
+          "shrink-0 font-semibold tabular-nums",
+          paid && "text-slate-400 dark:text-slate-500"
+        )}
+      >
+        {formatGBP(entry.amount)}
+      </span>
+    </span>
   );
 }
 
@@ -46,25 +73,44 @@ export function EntryRow({
   categories: PlainCategory[];
   accounts: PlainAccount[];
   showIcon?: boolean;
-  // Set to false while the list is in reorder mode, so dragging a row
-  // doesn't also open its edit modal.
   interactive?: boolean;
 }) {
+  const [optimisticPaid, setOptimisticPaid] = useOptimistic(entry.paid);
+  const [, startTransition] = useTransition();
+
+  function handleTogglePaid(nextPaid: boolean) {
+    startTransition(async () => {
+      setOptimisticPaid(nextPaid);
+      await toggleEntryPaid(entry.id, nextPaid);
+    });
+  }
+
   if (!interactive) {
-    return <EntryRowContent entry={entry} showIcon={showIcon} />;
+    return (
+      <div className="flex items-center gap-2 px-1">
+        <EntryRowBody entry={entry} paid={optimisticPaid} showIcon={showIcon} />
+      </div>
+    );
   }
 
   return (
-    <EntryFormModal
-      monthId={monthId}
-      categories={categories}
-      accounts={accounts}
-      entry={entry}
-      trigger={
-        <div className="cursor-pointer rounded-lg transition-colors hover:bg-teal-50/70 dark:hover:bg-white/5">
-          <EntryRowContent entry={entry} showIcon={showIcon} />
-        </div>
-      }
-    />
+    <div className="flex items-center gap-2 px-1 py-0.5">
+      <input
+        type="checkbox"
+        checked={optimisticPaid}
+        onChange={(e) => handleTogglePaid(e.target.checked)}
+        aria-label={`Mark ${entry.name} as paid`}
+        title={optimisticPaid ? "Paid" : "Mark as paid"}
+        className="h-4 w-4 shrink-0 cursor-pointer rounded accent-teal-600"
+      />
+      <EntryFormModal
+        monthId={monthId}
+        categories={categories}
+        accounts={accounts}
+        entry={entry}
+        triggerClassName="flex min-w-0 flex-1 cursor-pointer rounded-lg transition-colors hover:bg-teal-50/70 dark:hover:bg-white/5"
+        trigger={<EntryRowBody entry={entry} paid={optimisticPaid} showIcon={showIcon} />}
+      />
+    </div>
   );
 }

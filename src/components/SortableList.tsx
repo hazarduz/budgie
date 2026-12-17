@@ -4,12 +4,19 @@ import { useState, type ReactNode } from "react";
 import {
   DndContext,
   closestCenter,
+  KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+  arrayMove,
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
 
@@ -17,10 +24,6 @@ interface Identifiable {
   id: string;
 }
 
-// A drag-to-reorder list. Outside `reordering` mode it just renders each
-// item plainly (so clicks/taps behave normally); switching into reordering
-// mode swaps in a drag handle per row and calls `onReorder` with the new id
-// order as soon as a drag finishes, so the caller can persist it.
 export function SortableList<T extends Identifiable>({
   items,
   reordering,
@@ -40,7 +43,8 @@ export function SortableList<T extends Identifiable>({
   }
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
   function handleDragEnd(event: DragEndEvent) {
@@ -55,7 +59,7 @@ export function SortableList<T extends Identifiable>({
   }
 
   if (!reordering) {
-    return <>{localItems.map((item) => renderItem(item))}</>;
+    return <>{localItems.map((item) => <div key={item.id}>{renderItem(item)}</div>)}</>;
   }
 
   return (
@@ -84,7 +88,7 @@ function SortableRow({ id, children }: { id: string; children: ReactNode }) {
         type="button"
         {...attributes}
         {...listeners}
-        className="shrink-0 cursor-grab touch-none px-1.5 py-2.5 text-slate-300 hover:text-slate-500 active:cursor-grabbing dark:text-slate-600 dark:hover:text-slate-400"
+        className="shrink-0 cursor-grab touch-none rounded px-1.5 py-2.5 text-slate-300 hover:text-slate-500 focus-visible:outline-2 focus-visible:outline-teal-500 active:cursor-grabbing dark:text-slate-600 dark:hover:text-slate-400"
         aria-label="Drag to reorder"
       >
         ⠿

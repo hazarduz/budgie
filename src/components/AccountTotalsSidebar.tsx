@@ -1,9 +1,15 @@
 import { formatGBP } from "@/lib/format";
 
-export function AccountTotalsSidebar({ totals }: { totals: [string, number][] }) {
+export interface AccountTotalItem {
+  name: string;
+  color: string;
+  amount: number;
+}
+
+export function AccountTotalsSidebar({ totals }: { totals: AccountTotalItem[] }) {
   if (totals.length === 0) return null;
 
-  const grandTotal = totals.reduce((sum, [, amount]) => sum + amount, 0);
+  const grandTotal = totals.reduce((sum, item) => sum + item.amount, 0);
 
   return (
     <aside className="lg:sticky lg:top-20 lg:self-start">
@@ -15,10 +21,19 @@ export function AccountTotalsSidebar({ totals }: { totals: [string, number][] })
           Outgoings tagged to each account this month.
         </p>
         <div className="mt-4 divide-y divide-[var(--border)]">
-          {totals.map(([account, amount]) => (
-            <div key={account} className="flex items-center justify-between gap-3 py-2.5">
-              <span className="min-w-0 truncate font-medium">{account}</span>
-              <span className="shrink-0 font-semibold tabular-nums">{formatGBP(amount)}</span>
+          {totals.map((item) => (
+            <div key={item.name} className="flex items-center justify-between gap-3 py-2.5">
+              <span className="flex min-w-0 items-center gap-2">
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: item.color }}
+                  aria-hidden="true"
+                />
+                <span className="truncate font-medium">{item.name}</span>
+              </span>
+              <span className="shrink-0 font-semibold tabular-nums">
+                {formatGBP(item.amount)}
+              </span>
             </div>
           ))}
         </div>

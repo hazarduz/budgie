@@ -3,15 +3,15 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: budgie
-      POSTGRES_PASSWORD: budgie
-      POSTGRES_DB: budgie
+      POSTGRES_USER: ${POSTGRES_USER:-budgie}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-budgie}
+      POSTGRES_DB: ${POSTGRES_DB:-budgie}
     ports:
-      - "5343:5432"
+      - "127.0.0.1:5343:5432"
     volumes:
       - budgie-db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U budgie"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-budgie}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -23,8 +23,9 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: "postgresql://budgie:budgie@db:5432/budgie?schema=public"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-budgie}:${POSTGRES_PASSWORD:-budgie}@db:5432/${POSTGRES_DB:-budgie}?schema=public"
       SESSION_SECRET: "${SESSION_SECRET:?Set SESSION_SECRET in your .env file (generate one with openssl rand -base64 32)}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-true}"
     ports:
       - "3010:3000"
 

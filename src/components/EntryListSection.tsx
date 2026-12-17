@@ -6,6 +6,7 @@ import { reorderEntries } from "@/lib/actions";
 import { EntryFormModal } from "@/components/EntryFormModal";
 import { EntryRow } from "@/components/EntryRow";
 import { SortableList } from "@/components/SortableList";
+import { formatGBP } from "@/lib/format";
 import type { PlainAccount, PlainCategory, PlainEntry } from "@/lib/serialize";
 
 export function EntryListSection({
@@ -32,6 +33,12 @@ export function EntryListSection({
   const [reordering, setReordering] = useState(false);
   const [, startTransition] = useTransition();
 
+  const total = entries.reduce((sum, e) => sum + e.amount, 0);
+  const paidCount = entries.filter((e) => e.paid).length;
+  const remainingUnpaid = entries
+    .filter((e) => !e.paid)
+    .reduce((sum, e) => sum + e.amount, 0);
+
   function handleReorder(orderedIds: string[]) {
     startTransition(async () => {
       await reorderEntries(monthId, orderedIds);
@@ -40,8 +47,21 @@ export function EntryListSection({
 
   return (
     <section className="card p-4 sm:p-5">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-slate-700 dark:text-slate-200">{title}</h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <h2 className="text-base font-semibold text-slate-700 dark:text-slate-200">{title}</h2>
+          {entries.length > 0 && (
+            <span className="text-sm font-semibold tabular-nums text-slate-500 dark:text-slate-400">
+              {formatGBP(total)}
+            </span>
+          )}
+          {paidCount > 0 && (
+            <span className="text-xs text-slate-400 tabular-nums">
+              · {paidCount}/{entries.length} paid
+              {remainingUnpaid > 0 && ` (${formatGBP(remainingUnpaid)} left)`}
+            </span>
+          )}
+        </div>
         <div className="flex items-center gap-2">
           {entries.length > 1 && (
             <button
@@ -57,11 +77,8 @@ export function EntryListSection({
             categories={categories}
             accounts={accounts}
             defaultType={defaultType}
-            trigger={
-              <span className="rounded-full bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-700">
-                {addLabel}
-              </span>
-            }
+            triggerClassName="rounded-full bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-700"
+            trigger={addLabel}
           />
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getProfile } from "@/lib/actions";
+import { getProfile } from "@/lib/queries";
 import { AvatarUploader } from "@/components/AvatarUploader";
 import { ChangePasswordForm } from "@/components/ChangePasswordForm";
 

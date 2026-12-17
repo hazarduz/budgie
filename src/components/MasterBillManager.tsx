@@ -46,11 +46,8 @@ export function MasterBillManager({
           <MasterBillFormModal
             categories={categories}
             accounts={accounts}
-            trigger={
-              <span className="rounded-full bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-700">
-                + Add bill
-              </span>
-            }
+            triggerClassName="rounded-full bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-700"
+            trigger="+ Add bill"
           />
         </div>
       </div>

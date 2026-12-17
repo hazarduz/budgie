@@ -1,11 +1,18 @@
+import { redirect } from "next/navigation";
 import { BudgieLogo } from "@/components/BudgieLogo";
 import { LoginForm } from "@/components/LoginForm";
 import { SetupForm } from "@/components/SetupForm";
+import { getOptionalSession } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
 export default async function LoginPage() {
+  const session = await getOptionalSession();
+  if (session) {
+    redirect("/");
+  }
+
   const userCount = await prisma.user.count();
   const needsSetup = userCount === 0;
 

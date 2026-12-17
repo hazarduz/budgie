@@ -1,4 +1,4 @@
-import { getShowEntryIcons, getTheme } from "@/lib/actions";
+import { getShowEntryIcons, getTheme } from "@/lib/queries";
 import { EntryIconsToggle } from "@/components/EntryIconsToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 

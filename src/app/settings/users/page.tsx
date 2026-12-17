@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/dal";
-import { listUsers } from "@/lib/actions";
+import { listUsers } from "@/lib/queries";
 import { UserManager } from "@/components/UserManager";
 
 export const dynamic = "force-dynamic";

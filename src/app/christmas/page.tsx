@@ -1,5 +1,6 @@
-import { getChristmasSettings, listChristmasEntries } from "@/lib/actions";
+import { getChristmasSettings, listChristmasEntries } from "@/lib/queries";
 import { serializeChristmasEntry } from "@/lib/serialize";
+import { formatGBP } from "@/lib/format";
 import { ChristmasBudgetEditor } from "@/components/ChristmasBudgetEditor";
 import { ChristmasEntryFormModal } from "@/components/ChristmasEntryFormModal";
 import { ChristmasEntryRow } from "@/components/ChristmasEntryRow";
@@ -22,7 +23,7 @@ export default async function ChristmasPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <span className="text-3xl">🎄</span>
+        <span className="text-3xl" aria-hidden="true">🎄</span>
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Christmas</h1>
           <p className="mt-0.5 text-sm text-slate-500">
@@ -43,7 +44,8 @@ export default async function ChristmasPage() {
 
       {toBuy > 0 && (
         <p className="text-sm text-slate-500">
-          Plus <span className="font-semibold">{toBuy.toFixed(2)}</span> planned for gifts not yet bought.
+          Plus <span className="font-semibold tabular-nums">{formatGBP(toBuy)}</span> planned for
+          gifts not yet bought.
         </p>
       )}
 
@@ -51,11 +53,8 @@ export default async function ChristmasPage() {
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-semibold text-slate-700 dark:text-slate-200">Gift list</h2>
           <ChristmasEntryFormModal
-            trigger={
-              <span className="rounded-full bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-700">
-                + Add gift
-              </span>
-            }
+            triggerClassName="rounded-full bg-teal-600 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-700"
+            trigger="+ Add gift"
           />
         </div>
         {entries.length === 0 ? (

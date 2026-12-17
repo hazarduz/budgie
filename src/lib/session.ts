@@ -7,6 +7,7 @@ export interface SessionPayload extends JWTPayload {
   userId: string;
   username: string;
   role: Role;
+  sessionVersion?: number;
 }
 
 const COOKIE_NAME = "budgie_session";
@@ -25,6 +26,13 @@ function getSecretKey() {
     );
   }
   return new TextEncoder().encode(secret || FALLBACK_SECRET);
+}
+
+function shouldUseSecureCookie(): boolean {
+  const override = process.env.COOKIE_SECURE?.trim().toLowerCase();
+  if (override === "false" || override === "0") return false;
+  if (override === "true" || override === "1") return true;
+  return process.env.NODE_ENV === "production";
 }
 
 export async function encrypt(payload: SessionPayload) {
@@ -52,7 +60,7 @@ export async function createSession(payload: SessionPayload) {
   const cookieStore = await cookies();
   cookieStore.set(COOKIE_NAME, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: shouldUseSecureCookie(),
     sameSite: "lax",
     maxAge: SESSION_DURATION_SECONDS,
     path: "/",

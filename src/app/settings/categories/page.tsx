@@ -1,4 +1,4 @@
-import { listCategories } from "@/lib/actions";
+import { listCategories } from "@/lib/queries";
 import { serializeCategory } from "@/lib/serialize";
 import { CategoryManager } from "@/components/CategoryManager";
 

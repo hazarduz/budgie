@@ -41,6 +41,8 @@ model User {
   avatar            String?            @db.Text
   // Default Start With amount used when a month is populated from Master.
   masterStartWith   Decimal            @default(0) @db.Decimal(10, 2)
+  // Bumped on password change/reset or role change to invalidate existing JWTs.
+  sessionVersion    Int                @default(0)
   createdAt         DateTime           @default(now())
   months            Month[]
   categories        Category[]
@@ -93,7 +95,6 @@ model Month {
   entries   Entry[]
 
   @@unique([userId, year, month])
-  @@index([userId, year, month])
 }
 
 model Entry {
@@ -108,11 +109,14 @@ model Entry {
   account    Account?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
   accountId  String?
   notes      String?
+  paid       Boolean   @default(false)
   sortOrder  Int       @default(0)
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
   @@index([monthId])
+  @@index([categoryId])
+  @@index([accountId])
 }
 
 // A recurring monthly debit (Rent, Council Tax, ...) that new months are

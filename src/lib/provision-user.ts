@@ -1,8 +1,10 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { DEFAULT_CATEGORIES } from "@/lib/categories";
 
-export async function provisionUserDefaults(prisma: PrismaClient, userId: string) {
-  await prisma.category.createMany({
+type DbClient = PrismaClient | Prisma.TransactionClient;
+
+export async function provisionUserDefaults(db: DbClient, userId: string) {
+  await db.category.createMany({
     data: DEFAULT_CATEGORIES.map(({ name, color }, i) => ({
       userId,
       name,
@@ -12,7 +14,7 @@ export async function provisionUserDefaults(prisma: PrismaClient, userId: string
     })),
   });
 
-  await prisma.christmasSettings.create({
+  await db.christmasSettings.create({
     data: { userId, budget: 250 },
   });
 }

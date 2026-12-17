@@ -1,4 +1,4 @@
-import { listBirthdays } from "@/lib/actions";
+import { listBirthdays } from "@/lib/queries";
 import { serializeBirthday } from "@/lib/serialize";
 import { BirthdayManager } from "@/components/BirthdayManager";
 
@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export default async function BirthdaysPage() {
   const birthdaysRaw = await listBirthdays();
-  const birthdays = birthdaysRaw.map(serializeBirthday);
+  const birthdays = birthdaysRaw.map((b) => serializeBirthday(b));
 
   return (
     <div className="space-y-6">

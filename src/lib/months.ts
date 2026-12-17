@@ -27,7 +27,7 @@ export function parseMonthSlug(slug: string): MonthKey | null {
   if (!match) return null;
   const year = Number(match[1]);
   const month = Number(match[2]);
-  if (month < 1 || month > 12) return null;
+  if (year < 1900 || year > 2200 || month < 1 || month > 12) return null;
   return { year, month };
 }
 
