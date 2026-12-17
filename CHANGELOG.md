@@ -2,6 +2,10 @@
 
 All notable changes to Budgie are documented in this file.
 
+## [1.0.2] - 2026-12-17
+
+- **Fixed page freezing after deleting an entry (or bill/debt/gift/birthday)**: Deleting an item from an edit modal unmounted both the edit modal and its nested confirmation dialog together, which caused the second modal's cleanup to restore `body.style.overflow = "hidden"` and lock the page until refresh. Replaced per-modal overflow restoration with a reference-counted modal stack (`src/lib/modal-stack.ts`), rendered modals via a `document.body` portal, and scoped `Escape`/`Tab` handling to the topmost modal only.
+
 ## [1.0.1] - 2026-12-17
 
 - **Fixed Docker container startup (`Cannot find module 'effect'`)**: Installed `prisma@6.19.3` with all of its transitive runtime dependencies (including `effect`, `@prisma/config`, and `@prisma/engines`) into an isolated `/prisma-cli` stage in `Dockerfile`, with a build-time verification check so `prisma migrate deploy` always starts cleanly.

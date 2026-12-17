@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import clsx from "clsx";
+import { modalStack } from "@/lib/modal-stack";
 
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -29,9 +31,9 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
 
+    const modalId = Symbol("modal");
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    modalStack.open(modalId, document.body);
 
     // Move focus inside dialog if an input didn't already receive autoFocus.
     const container = dialogRef.current;
@@ -41,6 +43,8 @@ export function Modal({
     }
 
     function handleKeyDown(e: KeyboardEvent) {
+      if (!modalStack.isTop(modalId)) return;
+
       if (e.key === "Escape") {
         e.stopPropagation();
         onCloseRef.current();
@@ -67,14 +71,16 @@ export function Modal({
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = prevOverflow;
-      previouslyFocused?.focus?.();
+      modalStack.close(modalId, document.body);
+      if (previouslyFocused?.isConnected) {
+        previouslyFocused.focus();
+      }
     };
   }, [open]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
       onMouseDown={(e) => {
@@ -109,6 +115,7 @@ export function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

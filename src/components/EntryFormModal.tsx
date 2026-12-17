@@ -71,13 +71,18 @@ export function EntryFormModal({
     if (!entry) return;
     setError(null);
     startTransition(async () => {
-      const result = await deleteEntry(entry.id);
-      if (!result.ok) {
-        setError(result.error ?? "Couldn't delete entry.");
+      try {
+        const result = await deleteEntry(entry.id);
+        if (!result.ok) {
+          setError(result.error ?? "Couldn't delete entry.");
+          setConfirmDelete(false);
+        } else {
+          setConfirmDelete(false);
+          setOpen(false);
+        }
+      } catch {
+        setError("Couldn't delete entry. Please try again.");
         setConfirmDelete(false);
-      } else {
-        setConfirmDelete(false);
-        setOpen(false);
       }
     });
   }

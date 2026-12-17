@@ -20,7 +20,7 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   return (
-    <Modal open={open} onClose={onCancel} title={title} size="sm">
+    <Modal open={open} onClose={pending ? () => {} : onCancel} title={title} size="sm">
       <p className="mb-5 text-sm text-slate-600 dark:text-slate-300">{description}</p>
       <div className="flex justify-end gap-2">
         <button
