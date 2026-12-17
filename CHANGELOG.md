@@ -2,6 +2,11 @@
 
 All notable changes to Budgie are documented in this file.
 
+## [1.0.1] - 2026-12-17
+
+- **Fixed Docker container startup (`Cannot find module 'effect'`)**: Installed `prisma@6.19.3` with all of its transitive runtime dependencies (including `effect`, `@prisma/config`, and `@prisma/engines`) into an isolated `/prisma-cli` stage in `Dockerfile`, with a build-time verification check so `prisma migrate deploy` always starts cleanly.
+- **Faster multi-arch Docker builds**: Switched GitHub Actions `Build & Release` from QEMU emulation to native `amd64` + `arm64` runners merged into a single GHCR manifest.
+
 ## [1.0.0] - 2026-12-17
 
 - **One-click automatic updates & GHCR image**: Added **Settings → Updates** (admin-only) to check GitHub Releases, view release notes, and pull + recreate the Budgie Docker container automatically with health-check verification and automatic rollback when `/var/run/docker.sock` is mounted. Admins also get a quiet dismissible update banner when a newer release is available. Budgie is now published as a multi-arch (`amd64` + `arm64`) image at `ghcr.io/hazarduz/budgie:latest`.

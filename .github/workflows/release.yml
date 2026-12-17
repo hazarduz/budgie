@@ -1,12 +1,11 @@
 name: Build & Release
 
-# Every push builds the Docker image (amd64 + arm64, so it runs on PCs, NAS
-# boxes, and Raspberry Pis); other branches get :edge and :sha-<commit> test
-# images. On main, when the version in package.json has no GitHub Release
-# yet, the image is also tagged :<version> and :latest and a Release is
-# published with that version's notes from CHANGELOG.md. Budgie's in-app
-# updater (Settings → Updates) reads those Releases, so main is the release
-# channel.
+# Every push builds the Docker image natively on amd64 + arm64 runners (fast,
+# no QEMU emulation) and merges them into a single multi-arch manifest on GHCR.
+# On main, when the version in package.json has no GitHub Release yet, the
+# image is also tagged :<version> and :latest and a Release is published with
+# that version's notes from CHANGELOG.md. Budgie's in-app updater
+# (Settings → Updates) reads those Releases, so main is the release channel.
 on:
   push:
     branches: [main, 'claude/**']
@@ -57,38 +56,81 @@ jobs:
 
   image:
     needs: [prepare]
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
+      - id: platform_pair
+        run: |
+          pair="${{ matrix.platform }}"
+          echo "slug=${pair//\//-}" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: tags
-        run: |
-          img="${{ needs.prepare.outputs.image }}"
-          tags="$img:sha-${GITHUB_SHA::7},$img:edge"
-          if [ "${{ needs.prepare.outputs.should_release }}" = "true" ]; then
-            tags="$tags,$img:${{ needs.prepare.outputs.version }},$img:latest"
-          fi
-          echo "tags=$tags" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v6
+      - id: build
+        uses: docker/build-push-action@v6
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.tags.outputs.tags }}
+          platforms: ${{ matrix.platform }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          outputs: type=image,name=${{ needs.prepare.outputs.image }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ steps.platform_pair.outputs.slug }}
+          cache-to: type=gha,mode=max,scope=${{ steps.platform_pair.outputs.slug }}
+      - name: Export image digest
+        run: |
+          mkdir -p /tmp/digests
+          digest="${{ steps.build.outputs.digest }}"
+          touch "/tmp/digests/${digest#sha256:}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digests-${{ steps.platform_pair.outputs.slug }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    needs: [prepare, image]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/digests
+          pattern: digests-*
+          merge-multiple: true
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - name: Create and push multi-arch manifest
+        working-directory: /tmp/digests
+        run: |
+          img="${{ needs.prepare.outputs.image }}"
+          tag_args=(-t "$img:sha-${GITHUB_SHA::7}" -t "$img:edge")
+          if [ "${{ needs.prepare.outputs.should_release }}" = "true" ]; then
+            tag_args+=(-t "$img:${{ needs.prepare.outputs.version }}" -t "$img:latest")
+          fi
+          refs=()
+          for f in *; do
+            refs+=("$img@sha256:$f")
+          done
+          docker buildx imagetools create "${tag_args[@]}" "${refs[@]}"
 
   release:
-    needs: [prepare, image]
+    needs: [prepare, merge]
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     steps:
